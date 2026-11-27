@@ -157,7 +157,7 @@ const CHAIN_STEPS = [
   { label: 'опубликовать', daysBefore: 0 },
   { label: 'отчёт бренду', daysBefore: -1 },
 ]
-export const CHAIN_SPAN_DAYS = 9
+const CHAIN_SPAN_DAYS = 9
 
 // nowIso необязателен: без него строим полную девятидневную цепочку.
 // С ним — поджимаем шаги пропорционально остатку времени и держим их в будущем.

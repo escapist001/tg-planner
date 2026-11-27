@@ -251,14 +251,6 @@ export async function tasksByTag(db, chatId, tag) {
   return results ?? []
 }
 
-export async function tagStats(db, chatId, tag) {
-  const row = await db.prepare(
-    `SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) AS done
-     FROM tasks WHERE chat_id = ? AND tag = ? AND status != 'cancelled'`,
-  ).bind(chatId, tag).first()
-  return { total: row?.total ?? 0, done: row?.done ?? 0 }
-}
-
 // ─── Дела дня для разбора и статистики ───
 
 export async function tasksOfDay(db, chatId, fromIso, toIso) {
@@ -285,11 +277,6 @@ export async function notesFor(db, taskId) {
 }
 
 // ─── Таймлайн дня свадьбы ───
-
-export async function addTimelineItem(db, chatId, at, title, contact) {
-  await db.prepare('INSERT INTO timeline (chat_id, at, title, contact) VALUES (?, ?, ?, ?)')
-    .bind(chatId, at, title, contact ?? null).run()
-}
 
 export async function timelineForChat(db, chatId) {
   const { results } = await db.prepare('SELECT * FROM timeline WHERE chat_id = ? ORDER BY at')

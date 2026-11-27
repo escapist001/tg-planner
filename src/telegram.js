@@ -44,12 +44,6 @@ export const pinMessage = (env, chatId, messageId) =>
 export const sendPoll = (env, chatId, question, options, extra = {}) =>
   tg(env, 'sendPoll', { chat_id: chatId, question, options, is_anonymous: false, ...extra })
 
-// Реакция на сообщение — тихое подтверждение, что бот дело принял.
-export const setReaction = (env, chatId, messageId, emoji) =>
-  tg(env, 'setMessageReaction', {
-    chat_id: chatId, message_id: messageId, reaction: [{ type: 'emoji', emoji }],
-  })
-
 // Файлы Telegram принимает только как multipart, поэтому здесь свой запрос вместо общего tg().
 export async function sendDocument(env, chatId, { filename, content, caption, mime = 'text/html' }) {
   const form = new FormData()

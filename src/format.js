@@ -14,7 +14,7 @@ export function plural(n, one, few, many) {
   return `${n} ${word}`
 }
 
-export function repeatLabel(rule) {
+function repeatLabel(rule) {
   if (!rule) return null
   if (rule === 'daily') return 'каждый день'
   if (rule === 'weekdays') return 'по будням'
@@ -42,17 +42,6 @@ export function taskKeyboard(taskId) {
     ], [
       { text: '🤝 Подхватишь?', callback_data: `hf:ask:${taskId}` },
       { text: '✂️ Разбить', callback_data: `zb:split:${taskId}` },
-    ]],
-  }
-}
-
-export function snoozeKeyboard(taskId) {
-  return {
-    inline_keyboard: [[
-      { text: '+15 мин', callback_data: `sn:${taskId}:15` },
-      { text: '+1 час', callback_data: `sn:${taskId}:60` },
-      { text: 'Вечером', callback_data: `sn:${taskId}:evening` },
-      { text: 'Завтра', callback_data: `sn:${taskId}:tomorrow` },
     ]],
   }
 }
@@ -124,7 +113,7 @@ export function digest(todayTasks, overdueTasks, { tz, nowIso }) {
   return out.join('\n')
 }
 
-export function humanDelta(fromIso, toIso) {
+function humanDelta(fromIso, toIso) {
   const mins = Math.max(1, Math.round((new Date(toIso) - new Date(fromIso)) / 60000))
   if (mins < 60) return plural(mins, 'минуту', 'минуты', 'минут')
   if (mins < 1440) return plural(Math.round(mins / 60), 'час', 'часа', 'часов')

@@ -7,7 +7,7 @@ import { esc, plural } from '../format.js'
 import { formatDateHuman, formatTime, localParts, addMinutes } from '../time.js'
 
 // После какого числа переносов бот перестаёт молчать.
-export const INTERVENTION_AT = 5
+const INTERVENTION_AT = 5
 
 // Подзадачам ставим напоминание за полчаса — они мелкие, раньше дёргать незачем.
 const STEP_REMIND_BEFORE_MIN = 30
@@ -201,7 +201,7 @@ export function splitPreview(task, steps, { tz, nowIso }) {
 
 // ─── Черновик шагов между показом и подтверждением ───────────────────────────
 
-export const splitFlagKey = (taskId) => `split:${taskId}`
+const splitFlagKey = (taskId) => `split:${taskId}`
 
 export async function saveSplitDraft(env, chatId, taskId, steps) {
   await db.setFlag(env.DB, chatId, splitFlagKey(taskId), JSON.stringify(steps))

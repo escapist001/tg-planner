@@ -1,20 +1,20 @@
 // Картинки без картинок: моноширинная псевдографика, которую Telegram показывает
 // одинаково на всех клиентах и которую не надо растеризовать в Worker.
 import { localParts, localDateKey, startOfLocalDay, addDays, formatTime } from './time.js'
-import { plural, ASSIGNEE_LABEL } from './format.js'
+import { plural } from './format.js'
 
 const FULL = '█'
 const EMPTY = '░'
 const ICON = { danya: '🐊', zhenya: '🐈‍⬛', both: '👫' }
 const WEEKDAY_SHORT = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб']
 
-export function progressBar(done, total, width = 12) {
+function progressBar(done, total, width = 12) {
   if (!total) return EMPTY.repeat(width)
   const filled = Math.round((done / total) * width)
   return FULL.repeat(filled) + EMPTY.repeat(width - filled)
 }
 
-export function daysUntil(targetIso, nowIso, tz) {
+function daysUntil(targetIso, nowIso, tz) {
   const from = new Date(startOfLocalDay(nowIso, tz))
   const to = new Date(startOfLocalDay(targetIso, tz))
   return Math.round((to - from) / 86400000)
@@ -180,4 +180,4 @@ export function monthCardHtml({ month, done, total, streakBest, byWho, handoffs,
 </div></body></html>`
 }
 
-export { ICON as ASSIGNEE_ICONS, ASSIGNEE_LABEL }
+export { ICON as ASSIGNEE_ICONS }
