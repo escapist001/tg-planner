@@ -13,7 +13,8 @@
     "add": "node scripts/planer.mjs add",
     "list": "node scripts/planer.mjs list",
     "done": "node scripts/planer.mjs done",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "build:demo": "node scripts/build-demo.mjs"
   },
   "devDependencies": {
     "vitest": "^3.2.4",

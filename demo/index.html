@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f5f2ea">
+  <meta name="description" content="Проверь, как Планер разбирает русские фразы, находит срок задачи и рассчитывает повтор. Фразы остаются в браузере.">
+  <title>Планер — разбор задач</title>
+  <link rel="icon" type="image/webp" href="./assets/paper-plane.webp">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <span class="wordmark"><img src="./assets/paper-plane.webp" width="33" height="33" alt="">Планер<span aria-hidden="true">.</span></span>
+      <a class="git-link" href="https://github.com/escapist001/tg-planner">Код проекта <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="intro">
+      <div><h1>Когда напомнить?</h1>
+      <p>Напиши задачу своими словами. Планер найдёт срок и&nbsp;покажет, когда она повторится.</p></div>
+      <img src="./assets/paper-plane.webp" width="160" height="160" alt="">
+    </header>
+    <noscript>Для разбора фразы включи JavaScript. Офлайн-пример также доступен в репозитории.</noscript>
+    <div class="workspace">
+      <section class="editor" aria-labelledby="input-title">
+        <h2 id="input-title"><label for="phrase">Твоя фраза</label></h2>
+        <textarea id="phrase" rows="3" maxlength="320" autocomplete="off" spellcheck="false" placeholder="Например, завтра в 12 отправить отчёт">каждый вторник в 10 проверить сборку</textarea>
+        <fieldset class="examples"><legend>Попробуй пример</legend>
+          <div class="example-options">
+            <button type="button" data-example="weekly" aria-pressed="true">Каждый вторник</button>
+            <button type="button" data-example="relative" aria-pressed="false">Через два часа</button>
+            <button type="button" data-example="weekdays" aria-pressed="false">По будням</button>
+            <button type="button" data-example="undated" aria-pressed="false">Без срока</button>
+          </div>
+        </fieldset>
+        <a class="to-result" href="#task">К расписанию <span aria-hidden="true">↓</span></a>
+        <p class="clock"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span>Отсчёт от <time datetime="2026-11-27T08:00:00Z">27 ноября 2026, 11:00</time> по&nbsp;Москве</span></p>
+      </section>
+      <section class="schedule" aria-labelledby="task">
+        <p class="output-label">Расписание</p>
+        <h2 id="task" tabindex="-1">Проверить сборку</h2>
+        <div id="result"></div>
+        <details id="details" hidden>
+          <summary>Данные парсера</summary>
+          <pre id="raw"></pre>
+        </details>
+      </section>
+    </div>
+    <p class="privacy">Фразы обрабатываются в этом браузере. Напоминания из демо не отправляются.</p>
+    <p id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  </main>
+</body>
+</html>

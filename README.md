@@ -2,7 +2,11 @@
 
 Планер превращает русскую фразу в задачу с датой, исполнителем и повтором. Фраза «каждый вторник в 10 проверить сборку» создаёт еженедельное дело. После отметки «Готово» бот рассчитывает следующий срок. Добавлять задачи можно и через HTTP API.
 
-[![Тесты](https://github.com/escapist001/tg-planner/actions/workflows/test.yml/badge.svg)](https://github.com/escapist001/tg-planner/actions/workflows/test.yml) · [Настройка своего бота](SETUP.md) · [Лицензия MIT](LICENSE)
+[![Тесты](https://github.com/escapist001/tg-planner/actions/workflows/test.yml/badge.svg)](https://github.com/escapist001/tg-planner/actions/workflows/test.yml) · [Открыть интерактивное демо](https://escapist001.github.io/tg-planner/) · [Настройка своего бота](SETUP.md) · [Лицензия MIT](LICENSE)
+
+## Демо в браузере
+
+В [демо планера](https://escapist001.github.io/tg-planner/) можно изменить фразу, сравнить сроки и раскрыть результат разбора в JSON. Фразы обрабатываются в браузере. Используются модули `parseRu` и `nextOccurrence` из этого репозитория. Для локального просмотра выполни `npm run build:demo` и раздай `dist/planner-demo` статическим HTTP-сервером. Именно этот каталог публикует отдельный workflow GitHub Pages.
 
 ## Попробовать локально
 

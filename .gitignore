@@ -6,3 +6,4 @@ node_modules/
 .dev.vars
 temp_dev.log
 temp_*
+dist/planner-demo/
