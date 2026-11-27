@@ -30,7 +30,6 @@ beforeEach(() => {
   })
   vi.spyOn(db, 'getUserRole').mockResolvedValue('danya')
   vi.spyOn(db, 'upsertUser').mockResolvedValue()
-  vi.spyOn(db, 'isDuplicateUpdate').mockResolvedValue(false)
 })
 
 describe('handleUpdate: добавление дела', () => {
@@ -47,13 +46,6 @@ describe('handleUpdate: добавление дела', () => {
     expect(arg.remind_at).toBe('2026-08-06T11:30:00.000Z')
     expect(tg.sendMessage).toHaveBeenCalled()
     expect(tg.sendMessage.mock.calls[0][2]).toContain('К врачу')
-  })
-
-  it('дубль апдейта игнорируется', async () => {
-    vi.spyOn(db, 'isDuplicateUpdate').mockResolvedValue(true)
-    const create = vi.spyOn(db, 'createTask')
-    await handleUpdate(message('@planer_bot завтра в 15 к врачу'), env, NOW)
-    expect(create).not.toHaveBeenCalled()
   })
 
   it('без обращения к боту ничего не делает', async () => {
@@ -132,9 +124,9 @@ describe('handleUpdate: кнопки', () => {
       assignee: 'both', repeat_rule: 'weekly:2', status: 'open', created_by: 7,
     })
     vi.spyOn(db, 'markDone').mockResolvedValue()
-    const create = vi.spyOn(db, 'createTask').mockResolvedValue({ id: 9 })
+    const finish = vi.spyOn(db, 'finishOccurrence').mockResolvedValue({ next: '2026-08-18T06:00:00.000Z' })
     await handleUpdate(callback('done:1'), env, NOW)
-    expect(create.mock.calls[0][1].due_at).toBe('2026-08-18T06:00:00.000Z')
+    expect(finish.mock.calls[0][2].dueAt).toBe('2026-08-18T06:00:00.000Z')
   })
 
   it('перенос на час двигает срок и сбрасывает флаги', async () => {
@@ -142,10 +134,10 @@ describe('handleUpdate: кнопки', () => {
       id: 1, chat_id: CHAT, title: 'К врачу', due_at: '2026-08-06T12:00:00Z',
       assignee: 'danya', repeat_rule: null, status: 'open',
     })
-    const upd = vi.spyOn(db, 'updateTask').mockResolvedValue()
+    const due = '2026-08-06T13:00:00.000Z'
+    const postpone = vi.spyOn(db, 'postponeTask').mockResolvedValue({ dueAt: due, count: 1 })
     await handleUpdate(callback('sn:1:60'), env, NOW)
-    expect(upd.mock.calls[0][2].due_at).toBe('2026-08-06T13:00:00.000Z')
-    expect(upd.mock.calls[0][2].notified_due).toBe(0)
+    expect(postpone.mock.calls[0].slice(1, 4)).toEqual([1, due, '2026-08-06T12:30:00.000Z'])
   })
 
   it('назначение ответственного', async () => {

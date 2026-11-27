@@ -1,3 +1,4 @@
+import { chatDefaults } from '../settings.js'
 // Ритуалы сов: пара живёт с 12:00, поэтому «вечер» у них около 23:30,
 // а неделя закрывается воскресным вечером.
 // Здесь три вещи: полночная планёрка (идея 11), воскресная сборка (идея 12)
@@ -53,14 +54,6 @@ const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель'
   'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
 
 const DEALS = ['дело', 'дела', 'дел']
-
-function chatDefaults(env) {
-  return {
-    tz: env.DEFAULT_TZ ?? 'Europe/Moscow',
-    digestTime: env.DEFAULT_DIGEST_TIME ?? '10:00',
-    remindBeforeMin: Number(env.DEFAULT_REMIND_BEFORE_MIN ?? 30) || 30,
-  }
-}
 
 const chatOf = (env, chatId) => db.getChat(env.DB, chatId, chatDefaults(env))
 

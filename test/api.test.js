@@ -111,12 +111,12 @@ describe('handleApi', () => {
     })
     vi.spyOn(db, 'getChat').mockResolvedValue({ chat_id: -1001, tz: 'Europe/Moscow', remind_before_min: 30 })
     vi.spyOn(db, 'markDone').mockResolvedValue()
-    const create = vi.spyOn(db, 'createTask').mockResolvedValue({ id: 8 })
+    const finish = vi.spyOn(db, 'finishOccurrence').mockResolvedValue({ next: '2026-08-18T06:00:00.000Z' })
     const res = await handleApi(req('/api/tasks/7/done', { method: 'POST' }), env, NOW)
     const data = await res.json()
     expect(data.next).toBe('2026-08-18T06:00:00.000Z')
-    expect(create.mock.calls[0][1].due_at).toBe('2026-08-18T06:00:00.000Z')
-    expect(create.mock.calls[0][1].parent_id).toBe(7)
+    expect(finish.mock.calls[0][2].dueAt).toBe('2026-08-18T06:00:00.000Z')
+    expect(finish.mock.calls[0][1]).toBe(7)
   })
 
   it('неизвестный путь — 404', async () => {

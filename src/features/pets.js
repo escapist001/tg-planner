@@ -1,3 +1,4 @@
+import { chatDefaults } from '../settings.js'
 // Хвостатые: вахта по Раде (кто сегодня идёт) и ветеринарный горизонт
 // (обработки, прививки, груминг, осмотр).
 // Всё живёт на существующих таблицах: tasks с тегом 'pets', stats для счётчиков
@@ -24,14 +25,6 @@ const MAX_PER_PET = 5
 export const VET_HOUR = 12
 
 // ─────────────────────────── Общая мелочь ───────────────────────────
-
-function chatDefaults(env) {
-  return {
-    tz: env.DEFAULT_TZ ?? 'Europe/Moscow',
-    digestTime: env.DEFAULT_DIGEST_TIME ?? '10:00',
-    remindBeforeMin: Number(env.DEFAULT_REMIND_BEFORE_MIN ?? 30) || 30,
-  }
-}
 
 const chatOf = (env, chatId) => db.getChat(env.DB, chatId, chatDefaults(env))
 
@@ -138,31 +131,10 @@ export async function sendDutyQuestion(env, chatId, task, { tz, nowIso }) {
 export async function claimDuty(env, task, who, nowIso) {
   const chat = await chatOf(env, task.chat_id)
 
-  await db.updateTask(env.DB, task.id, { assignee: who })
-  await db.markDone(env.DB, task.id)
-  await db.bumpStat(env.DB, task.chat_id, `duty:${who}`, 1, nowIso)
-
-  if (!task.repeat_rule) return { next: null }
-
-  const next = nextOccurrence(task.due_at, task.repeat_rule, chat.tz)
-  if (!next) return { next: null }
-
-  await db.createTask(env.DB, {
-    chat_id: task.chat_id,
-    title: task.title,
-    due_at: next,
-    remind_at: addMinutes(next, -remindOffset(chat)),
-    // Следующий раз снова достаётся тому, кто был владельцем до перехвата:
-    // общее дело остаётся общим и снова уходит с кнопками обоим.
-    assignee: task.assignee ?? 'both',
-    created_by: task.created_by ?? 0,
-    repeat_rule: task.repeat_rule,
-    parent_id: task.parent_id ?? task.id,
-    created_at: nowIso,
-    tag: task.tag ?? PETS_TAG,
+  const dueAt = nextOccurrence(task.due_at, task.repeat_rule, chat.tz)
+  return db.finishOccurrence(env.DB, task.id, {
+    dueAt, remindAt: dueAt ? addMinutes(dueAt, -remindOffset(chat)) : null, nowIso, claimant: who,
   })
-
-  return { next }
 }
 
 export function dutyClaimedText(task, who, next, { tz, nowIso }) {
@@ -308,7 +280,7 @@ export async function setupVetSchedule(env, chatId, petName, startIso, tz) {
       repeat_rule: tpl.repeat_rule.replace('D', String(startDay)),
       created_at: startIso,
       tag: PETS_TAG,
-    })
+    }, db.taskSourceKey(env, 'schedule', tpl.key))
     created.push({ ...task, vet: tpl.key, everyMonths: tpl.everyMonths, daysBefore: tpl.daysBefore })
   }
 

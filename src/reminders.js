@@ -79,7 +79,7 @@ export async function runTick(env, nowIso) {
   // Раз в сутки убираем старые записи о виденных апдейтах.
   if (nowIso.slice(11, 16) === '04:00') {
     try {
-      await db.pruneSeenUpdates(env.DB, addMinutes(nowIso, -60 * 24))
+      await db.pruneSeenUpdates(env.DB, addMinutes(nowIso, -60 * 48))
     } catch (e) {
       console.error('уборка seen_updates не прошла', e.message)
     }

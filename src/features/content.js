@@ -126,7 +126,7 @@ export async function applyDraft(env, chatId, items, nowIso, defaultAssignee, cr
       parent_id: item.parentId ?? null,
       created_at: nowIso,
       tag: item.tag ?? null,
-    }))
+    }, db.taskSourceKey(env, 'draft', created.length)))
   }
   return created
 }

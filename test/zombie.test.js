@@ -49,20 +49,6 @@ beforeEach(() => {
 })
 
 describe('счётчик переносов', () => {
-  it('увеличивает postpone_count и возвращает новое значение', async () => {
-    const env = makeEnv(AI_OK)
-    const count = await zb.registerPostpone(env, task, NOW)
-    expect(count).toBe(5)
-    expect(db.updateTask).toHaveBeenCalledWith(env.DB, 42, { postpone_count: 5 })
-  })
-
-  it('у дела без счётчика начинает с единицы', async () => {
-    const env = makeEnv(AI_OK)
-    const count = await zb.registerPostpone(env, { ...task, postpone_count: undefined }, NOW)
-    expect(count).toBe(1)
-    expect(db.updateTask).toHaveBeenCalledWith(env.DB, 42, { postpone_count: 1 })
-  })
-
   it('вмешивается начиная с пятого раза', () => {
     expect(zb.shouldIntervene(0)).toBe(false)
     expect(zb.shouldIntervene(4)).toBe(false)
@@ -114,7 +100,7 @@ describe('разговор на пятом переносе', () => {
 
   it('maybeIntervene на пятом переносе шлёт сообщение', async () => {
     const env = makeEnv(AI_OK)
-    const res = await zb.maybeIntervene(env, task, { tz: TZ, nowIso: NOW })
+    const res = await zb.maybeIntervene(env, { ...task, postpone_count: 5 }, { tz: TZ, nowIso: NOW })
     expect(res).toEqual({ count: 5, intervened: true })
     expect(tg.sendMessage).toHaveBeenCalledTimes(1)
     expect(tg.sendMessage.mock.calls[0][1]).toBe(CHAT)
@@ -123,7 +109,7 @@ describe('разговор на пятом переносе', () => {
 
   it('maybeIntervene на третьем переносе молчит', async () => {
     const env = makeEnv(AI_OK)
-    const res = await zb.maybeIntervene(env, { ...task, postpone_count: 2 }, { tz: TZ, nowIso: NOW })
+    const res = await zb.maybeIntervene(env, { ...task, postpone_count: 3 }, { tz: TZ, nowIso: NOW })
     expect(res).toEqual({ count: 3, intervened: false })
     expect(tg.sendMessage).not.toHaveBeenCalled()
   })
@@ -280,7 +266,7 @@ describe('дробилка: черновик и подтверждение', () 
       parent_id: 42,
       created_at: NOW,
       tag: null,
-    })
+    }, null)
     expect(db.createTask.mock.calls[1][1].remind_at).toBeNull()
     expect(db.markDone).toHaveBeenCalledWith(env.DB, 42)
     expect(db.deleteFlag).toHaveBeenCalledWith(env.DB, CHAT, 'split:42')

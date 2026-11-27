@@ -19,14 +19,6 @@ const MAX_STEPS = 5
 
 // ─── Пятый перенос ───────────────────────────────────────────────────────────
 
-// Дёргается на каждой кнопке переноса. Возвращает новое значение счётчика,
-// чтобы вызывающий код сразу мог спросить shouldIntervene().
-export async function registerPostpone(env, task, nowIso) {
-  const next = Number(task.postpone_count ?? 0) + 1
-  await db.updateTask(env.DB, task.id, { postpone_count: next })
-  return next
-}
-
 export function shouldIntervene(count) {
   return Number(count ?? 0) >= INTERVENTION_AT
 }
@@ -68,9 +60,9 @@ export function interventionMessage(task, { tz, nowIso }) {
   }
 }
 
-// Считает перенос и, если счётчик дорос, сам присылает разговор.
+// Счётчик уже записан вместе с новым сроком: отправка не меняет задачу второй раз.
 export async function maybeIntervene(env, task, { tz, nowIso }) {
-  const count = await registerPostpone(env, task, nowIso)
+  const count = task.postpone_count
   if (!shouldIntervene(count)) return { count, intervened: false }
 
   const msg = interventionMessage({ ...task, postpone_count: count }, { tz, nowIso })
@@ -244,7 +236,7 @@ export async function applySplit(env, task, steps, nowIso) {
       parent_id: task.id,
       created_at: nowIso,
       tag: task.tag ?? null,
-    })
+    }, db.taskSourceKey(env, 'split', created.length))
     created.push(sub)
   }
 

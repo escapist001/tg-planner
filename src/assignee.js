@@ -47,3 +47,9 @@ export function detectAssignee(text, authorRole) {
 
   return { assignee: authorRole ?? 'both', text: text.trim() }
 }
+
+export function roleFromName(from) {
+  const name = `${from.first_name ?? ''} ${from.username ?? ''}`.toLowerCase()
+  if (/жен|zhen|evgen/.test(name)) return 'zhenya'
+  return 'danya'
+}

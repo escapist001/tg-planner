@@ -1,3 +1,5 @@
+import { allowedChats } from './settings.js'
+import { processDelivery, retryReplies } from './delivery.js'
 import * as router from './router.js'
 import * as reminders from './reminders.js'
 import * as api from './api.js'
@@ -8,10 +10,6 @@ function chatIdOf(update) {
     ?? update?.edited_message?.chat?.id
     ?? update?.callback_query?.message?.chat?.id
     ?? null
-}
-
-export function allowedChats(env) {
-  return (env.ALLOWED_CHATS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 }
 
 function allowed(env, chatId) {
@@ -72,11 +70,11 @@ export default {
 
     const nowIso = new Date().toISOString()
     try {
-      await router.handleUpdate(update, env, nowIso)
+      await processDelivery(update, env, nowIso, router.handleUpdate)
     } catch (e) {
-      console.error('ошибка обработки апдейта', e.message, e.stack)
+      console.error('ошибка обработки апдейта', e.name)
+      return new Response('retry', { status: 503 })
     }
-    // Telegram всегда получает 200: иначе он будет слать этот апдейт снова и снова.
     return new Response('ok')
   },
 
@@ -88,5 +86,6 @@ export default {
     } catch (e) {
       console.error('ошибка тика', e.message, e.stack)
     }
+    await retryReplies(env, nowIso)
   },
 }

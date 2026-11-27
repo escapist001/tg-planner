@@ -1,3 +1,4 @@
+import { chatDefaults } from '../settings.js'
 // Свадебный блок: штаб «15 августа», прогон по делам и режим «День X».
 // Всё живёт на существующих таблицах: tasks (тег 'wedding'), chat_flags, pinned, timeline.
 import * as db from '../db.js'
@@ -35,14 +36,6 @@ export const WEDDING_DAY_CHECKLIST = [
   'Набор для макияжа',
   'Вода',
 ]
-
-function chatDefaults(env) {
-  return {
-    tz: env.DEFAULT_TZ ?? 'Europe/Moscow',
-    digestTime: env.DEFAULT_DIGEST_TIME ?? '10:00',
-    remindBeforeMin: Number(env.DEFAULT_REMIND_BEFORE_MIN ?? 30) || 30,
-  }
-}
 
 const chatOf = (env, chatId) => db.getChat(env.DB, chatId, chatDefaults(env))
 
@@ -106,6 +99,11 @@ export async function renderWeddingBoard(env, chatId, nowIso) {
 // Отправляет штаб первый раз (и закрепляет) либо обновляет уже закреплённое сообщение.
 // Если закреп удалили руками — редактирование падает, тогда шлём заново.
 export async function refreshWeddingBoard(env, chatId, nowIso) {
+  if (env.delivery) {
+    // Для закрепления нужен настоящий message_id. Весь обмен выполняет отправитель ответов.
+    env.delivery.replies.push({ method: 'refreshBoard', chatId, nowIso })
+    return
+  }
   const text = await renderWeddingBoard(env, chatId, nowIso)
   const markup = weddingBoardKeyboard()
   const pinnedId = await db.getPinned(env.DB, chatId, PINNED_KIND)
@@ -300,7 +298,7 @@ async function createFollowUp(env, chat, task, nowIso) {
     created_by: task.created_by ?? 0,
     created_at: nowIso,
     tag: WEDDING_TAG,
-  })
+  }, db.taskSourceKey(env, 'followup', task.id))
 }
 
 // ───────────────────────────── 3. Режим «День X» ─────────────────────────────

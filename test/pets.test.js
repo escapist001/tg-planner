@@ -112,34 +112,18 @@ describe('dutyMessage', () => {
 })
 
 describe('claimDuty', () => {
-  it('закрывает дело на нажавшего и растит его счётчик', async () => {
-    await claimDuty(env, walk, 'danya', NOW)
-    expect(db.updateTask).toHaveBeenCalledWith(env.DB, 3, { assignee: 'danya' })
-    expect(db.markDone).toHaveBeenCalledWith(env.DB, 3)
-    expect(db.bumpStat).toHaveBeenCalledWith(env.DB, CHAT, 'duty:danya', 1, NOW)
+  it('передаёт владельца и следующий срок в одну транзакцию', async () => {
+    const finish = vi.spyOn(db, 'finishOccurrence').mockResolvedValue({ next: '2026-08-06T16:00:00.000Z' })
+    const { next } = await claimDuty(env, walk, 'danya', NOW)
+    expect(finish).toHaveBeenCalledWith(env.DB, walk.id, {
+      dueAt: next, remindAt: '2026-08-06T15:30:00.000Z', claimant: 'danya', nowIso: NOW,
+    })
   })
 
-  it('у повторяющегося дела заводит следующий раз', async () => {
-    const { next } = await claimDuty(env, walk, 'zhenya', NOW)
-    expect(next).toBe('2026-08-06T16:00:00.000Z')
-    expect(db.createTask).toHaveBeenCalledTimes(1)
-
-    const created = db.createTask.mock.calls[0][1]
-    expect(created.title).toBe('Прогулка с Радой')
-    expect(created.due_at).toBe(next)
-    expect(created.remind_at).toBe('2026-08-06T15:30:00.000Z') // за 30 минут
-    expect(created.assignee).toBe('both') // снова общее, снова с кнопками
-    expect(created.repeat_rule).toBe('daily')
-    expect(created.parent_id).toBe(3)
-    expect(created.tag).toBe(PETS_TAG)
-  })
-
-  it('у разового дела ничего не заводит', async () => {
-    const once = { ...walk, id: 7, repeat_rule: null }
-    const { next } = await claimDuty(env, once, 'danya', NOW)
-    expect(next).toBe(null)
-    expect(db.createTask).not.toHaveBeenCalled()
-    expect(db.markDone).toHaveBeenCalledWith(env.DB, 7)
+  it('у разового дела следующий срок пустой', async () => {
+    const finish = vi.spyOn(db, 'finishOccurrence').mockResolvedValue({ next: null })
+    await claimDuty(env, { ...walk, repeat_rule: null }, 'danya', NOW)
+    expect(finish.mock.calls[0][2].dueAt).toBe(null)
   })
 
   it('подтверждение называет исполнителя и следующий раз', () => {

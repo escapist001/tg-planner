@@ -1,3 +1,4 @@
+import { chatDefaults } from '../settings.js'
 // Вдвоём: передача дела партнёру («Подхватишь?») и выравнивание недели («Весы»).
 // Идеи 9 и 10 из docs/ideas.md.
 //
@@ -35,14 +36,6 @@ const shortTitle = (s, n = 22) => (String(s).length > n ? `${String(s).slice(0, 
 /** Личная процедура, которую не передают партнёру. */
 export function isPersonal(title) {
   return PERSONAL.test(String(title ?? ''))
-}
-
-function chatDefaults(env) {
-  return {
-    tz: env.DEFAULT_TZ ?? 'Europe/Moscow',
-    digestTime: env.DEFAULT_DIGEST_TIME ?? '10:00',
-    remindBeforeMin: Number(env.DEFAULT_REMIND_BEFORE_MIN ?? 30),
-  }
 }
 
 // ───────────────────────────── 9. «Подхватишь?» ─────────────────────────────

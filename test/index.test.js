@@ -1,3 +1,4 @@
+import * as delivery from '../src/delivery.js'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import worker from '../src/index.js'
 import * as router from '../src/router.js'
@@ -21,6 +22,8 @@ const update = {
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  vi.spyOn(delivery, 'retryReplies').mockResolvedValue()
+  vi.spyOn(delivery, 'processDelivery').mockImplementation((update, env, now, route) => route(update, env, now))
   vi.spyOn(router, 'handleUpdate').mockResolvedValue()
   vi.spyOn(reminders, 'runTick').mockResolvedValue({ pre: 0, due: 0, digests: 0 })
 })
@@ -45,10 +48,10 @@ describe('fetch', () => {
     expect(router.handleUpdate).not.toHaveBeenCalled()
   })
 
-  it('ошибка внутри роутера не роняет ответ', async () => {
+  it('при временном сбое Telegram получает сигнал повторить запрос', async () => {
     vi.spyOn(router, 'handleUpdate').mockRejectedValue(new Error('boom'))
     const res = await worker.fetch(post(update), env, { waitUntil: (p) => p })
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(503)
   })
 
   it('GET / отвечает без секрета', async () => {

@@ -128,7 +128,6 @@ describe('пользовательский текст не должен лома
   })
 
   it('карточка «когда напомнить» экранирует название', async () => {
-    vi.spyOn(db, 'isDuplicateUpdate').mockResolvedValue(false)
     vi.spyOn(db, 'getChat').mockResolvedValue({
       chat_id: CHAT, tz: TZ, digest_time: '10:00', digest_enabled: 1, remind_before_min: 30,
     })
@@ -150,7 +149,6 @@ describe('пользовательский текст не должен лома
   })
 
   it('отметка «готово» экранирует название', async () => {
-    vi.spyOn(db, 'isDuplicateUpdate').mockResolvedValue(false)
     vi.spyOn(db, 'getChat').mockResolvedValue({
       chat_id: CHAT, tz: TZ, digest_time: '10:00', digest_enabled: 1, remind_before_min: 30,
     })
@@ -177,7 +175,6 @@ describe('прочее', () => {
   })
 
   it('неизвестный исполнитель в кнопке не пишется в базу', async () => {
-    vi.spyOn(db, 'isDuplicateUpdate').mockResolvedValue(false)
     vi.spyOn(db, 'getChat').mockResolvedValue({
       chat_id: CHAT, tz: TZ, digest_time: '10:00', digest_enabled: 1, remind_before_min: 30,
     })

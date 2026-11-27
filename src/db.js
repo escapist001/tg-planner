@@ -9,12 +9,9 @@ export async function getChat(db, chatId, defaults) {
   const row = await db.prepare('SELECT * FROM chats WHERE chat_id = ?').bind(chatId).first()
   if (row) return row
   await db.prepare(
-    'INSERT INTO chats (chat_id, tz, digest_time, digest_enabled, remind_before_min) VALUES (?, ?, ?, 1, ?)',
+    'INSERT OR IGNORE INTO chats (chat_id, tz, digest_time, digest_enabled, remind_before_min) VALUES (?, ?, ?, 1, ?)',
   ).bind(chatId, defaults.tz, defaults.digestTime, defaults.remindBeforeMin).run()
-  return {
-    chat_id: chatId, tz: defaults.tz, digest_time: defaults.digestTime,
-    digest_enabled: 1, remind_before_min: defaults.remindBeforeMin, last_digest_date: null,
-  }
+  return db.prepare('SELECT * FROM chats WHERE chat_id = ?').bind(chatId).first()
 }
 
 export async function setChatSetting(db, chatId, field, value) {
@@ -35,12 +32,19 @@ export async function getUserRole(db, chatId, tgUserId) {
   return row?.role ?? null
 }
 
-export async function createTask(db, t) {
+// Одно событие может добавить несколько задач из одного подтверждённого черновика.
+export function taskSourceKey(env, purpose, part = 0) {
+  return env.delivery ? `tg:${env.delivery.key}:${purpose}:${part}` : null
+}
+
+export async function createTask(db, t, sourceKey = null) {
   const row = await db.prepare(
-    `INSERT INTO tasks (chat_id, title, due_at, remind_at, assignee, created_by, status, repeat_rule, parent_id, created_at, tag)
-     VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?) RETURNING id`,
+    `INSERT INTO tasks (chat_id, title, due_at, remind_at, assignee, created_by, status, repeat_rule, parent_id, created_at, tag, source_key)
+     VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?)
+     ON CONFLICT(source_key) WHERE source_key IS NOT NULL DO NOTHING RETURNING id`,
   ).bind(t.chat_id, t.title, t.due_at ?? null, t.remind_at ?? null, t.assignee,
-    t.created_by, t.repeat_rule ?? null, t.parent_id ?? null, t.created_at, t.tag ?? null).first()
+    t.created_by, t.repeat_rule ?? null, t.parent_id ?? null, t.created_at, t.tag ?? null, sourceKey).first()
+  if (!row) return db.prepare(`SELECT ${TASK_FIELDS} FROM tasks WHERE source_key = ?`).bind(sourceKey).first()
   return { ...t, id: row.id, status: 'open', notified_pre: 0, notified_due: 0, postpone_count: 0 }
 }
 
@@ -57,8 +61,63 @@ export async function updateTask(db, id, patch) {
     .bind(...keys.map((k) => patch[k]), id).run()
 }
 
+// «Ещё на час» зависит от текущего срока. Если ответ потеряется, возвращаем
+// результат первого нажатия: повтор не сдвинет срок на второй час.
+export async function postponeTask(db, id, dueAt, remindAt, delivery) {
+  const { id: updateId, owner } = delivery
+  const result = await db.batch([
+    db.prepare(`
+      UPDATE tasks SET due_at = ?, remind_at = ?, notified_pre = 0, notified_due = 0,
+        postpone_count = postpone_count + 1
+      WHERE id = ? AND EXISTS (
+        SELECT 1 FROM seen_updates WHERE update_id = ? AND owner = ? AND snooze_result IS NULL
+      )
+    `).bind(dueAt, remindAt, id, updateId, owner),
+    db.prepare(`
+      UPDATE seen_updates SET snooze_result = COALESCE(snooze_result, (
+        SELECT json_object('dueAt', due_at, 'count', postpone_count) FROM tasks WHERE id = ?
+      )) WHERE update_id = ? AND owner = ? RETURNING snooze_result
+    `).bind(id, updateId, owner),
+  ])
+  const receipt = result[1].results[0]
+  if (!receipt) throw new Error('Попытка переноса больше не владеет событием')
+  return JSON.parse(receipt.snooze_result)
+}
+
 export async function markDone(db, id) {
-  await db.prepare("UPDATE tasks SET status = 'done' WHERE id = ?").bind(id).run()
+  await db.prepare("UPDATE tasks SET status = 'done' WHERE id = ? AND status = 'open'").bind(id).run()
+}
+
+// D1 выполняет пакет в одной транзакции. Следующий экземпляр и счётчик появляются
+// только пока исходная задача открыта. Второе нажатие читает уже записанный итог.
+export async function finishOccurrence(db, taskId, { dueAt, remindAt, nowIso, claimant = null }) {
+  const statements = []
+  const source = `repeat:${taskId}`
+  if (dueAt) {
+    statements.push(db.prepare(`
+      INSERT INTO tasks (chat_id, title, due_at, remind_at, assignee, created_by,
+                         repeat_rule, parent_id, created_at, tag, source_key)
+      SELECT chat_id, title, ?, ?, assignee, created_by, repeat_rule, COALESCE(parent_id, id), ?, tag, ?
+      FROM tasks WHERE id = ? AND status = 'open'
+    `).bind(dueAt, remindAt, nowIso, source, taskId))
+  }
+  if (claimant !== null) {
+    statements.push(db.prepare(`
+      INSERT INTO stats (chat_id, key, value, updated_at)
+      SELECT chat_id, ?, 1, ? FROM tasks WHERE id = ? AND status = 'open'
+      ON CONFLICT(chat_id, key) DO UPDATE SET value = stats.value + 1, updated_at = excluded.updated_at
+    `).bind(`duty:${claimant}`, nowIso, taskId))
+  }
+  statements.push(db.prepare(`
+    UPDATE tasks SET status = 'done', assignee = COALESCE(?, assignee)
+    WHERE id = ? AND status = 'open'
+  `).bind(claimant, taskId))
+  statements.push(db.prepare(`
+    SELECT assignee, (SELECT due_at FROM tasks WHERE source_key = ?) AS next
+    FROM tasks WHERE id = ?
+  `).bind(source, taskId))
+  const result = await db.batch(statements)
+  return result.at(-1).results[0]
 }
 
 export async function tasksBetween(db, chatId, fromIso, toIso) {
@@ -249,17 +308,9 @@ export async function markTimelineNotified(db, id) {
   await db.prepare('UPDATE timeline SET notified = 1 WHERE id = ?').bind(id).run()
 }
 
-// Записи о виденных апдейтах нужны примерно на час (столько Telegram ретраит).
-// Без уборки таблица растёт вечно.
+// Завершённые события храним дольше окна повторной доставки.
 export async function pruneSeenUpdates(db, beforeIso) {
-  await db.prepare('DELETE FROM seen_updates WHERE seen_at < ?').bind(beforeIso).run()
-}
-
-export async function isDuplicateUpdate(db, updateId, nowIso) {
-  const row = await db.prepare('SELECT update_id FROM seen_updates WHERE update_id = ?')
-    .bind(updateId).first()
-  if (row) return true
-  await db.prepare('INSERT OR IGNORE INTO seen_updates (update_id, seen_at) VALUES (?, ?)')
-    .bind(updateId, nowIso).run()
-  return false
+  await db.prepare(`
+    DELETE FROM seen_updates WHERE seen_at < ? AND (lease_until IS NULL OR replies IS NULL)
+  `).bind(beforeIso).run()
 }

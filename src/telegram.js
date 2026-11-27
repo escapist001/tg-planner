@@ -1,13 +1,31 @@
 const API = 'https://api.telegram.org/bot'
 
+// Ответ с постоянной ошибкой (например, устаревшая кнопка) повторять бессмысленно.
+export class TelegramRejection extends Error {
+  constructor(method, code, description) {
+    super(`Telegram ${method}: ${description}`)
+    this.code = code
+  }
+}
+
 export async function tg(env, method, payload) {
+  if (env.delivery) {
+    env.delivery.replies.push({ method, payload })
+    return
+  }
   const res = await fetch(`${API}${env.BOT_TOKEN}/${method}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
   })
   const data = await res.json()
-  if (!data.ok) throw new Error(`Telegram ${method}: ${data.description}`)
+  if (!data.ok) {
+    const code = data.error_code ?? res.status
+    if (code >= 400 && code < 500 && code !== 429 && code !== 408) {
+      throw new TelegramRejection(method, code, data.description)
+    }
+    throw new Error(`Telegram ${method}: ${code}`)
+  }
   return data.result
 }
 

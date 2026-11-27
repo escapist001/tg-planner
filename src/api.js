@@ -1,3 +1,4 @@
+import { allowedChats, chatDefaults } from './settings.js'
 import * as db from './db.js'
 import * as tasks from './tasks.js'
 import { startOfLocalDay, addDays } from './time.js'
@@ -10,10 +11,6 @@ function authorized(request, env) {
   const header = request.headers.get('authorization') ?? ''
   const token = header.startsWith('Bearer ') ? header.slice(7) : null
   return Boolean(env.API_TOKEN) && token === env.API_TOKEN
-}
-
-function allowedChats(env) {
-  return (env.ALLOWED_CHATS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 }
 
 // Даже с валидным токеном API работает только по разрешённым чатам:
@@ -64,7 +61,7 @@ export async function handleApi(request, env, nowIso) {
       dueAt = d.toISOString()
     }
 
-    const { task, parsed } = await tasks.addTaskFromText(env, {
+    const { task, parsed, notification } = await tasks.addTaskFromText(env, {
       chatId, text, authorRole: 'danya', authorId: 0, nowIso,
       notify: body.notify !== false,
       assignee: body.assignee ?? null,
@@ -72,17 +69,14 @@ export async function handleApi(request, env, nowIso) {
       repeatRule: body.repeat_rule ?? null,
     })
     if (!task) return json({ ok: false, error: 'не понял текст' }, 400)
-    return json({ ok: true, task, source: parsed.source })
+    return json({ ok: true, task, source: parsed.source, notification })
   }
 
   if (parts.length === 2 && request.method === 'GET') {
     const chatId = resolveChatId(env, url.searchParams.get("chat_id"))
     if (!chatId) return json({ ok: false, error: 'чат не разрешён' }, 403)
 
-    const chat = await db.getChat(env.DB, chatId, {
-      tz: env.DEFAULT_TZ, digestTime: env.DEFAULT_DIGEST_TIME,
-      remindBeforeMin: Number(env.DEFAULT_REMIND_BEFORE_MIN),
-    })
+    const chat = await db.getChat(env.DB, chatId, chatDefaults(env))
     const range = url.searchParams.get('range') ?? 'week'
 
     if (range === 'undated') return json({ ok: true, tasks: await db.undatedTasks(env.DB, chatId) })
@@ -102,10 +96,7 @@ export async function handleApi(request, env, nowIso) {
       return json({ ok: false, error: 'чат не разрешён' }, 403)
     }
 
-    const chat = await db.getChat(env.DB, task.chat_id, {
-      tz: env.DEFAULT_TZ, digestTime: env.DEFAULT_DIGEST_TIME,
-      remindBeforeMin: Number(env.DEFAULT_REMIND_BEFORE_MIN),
-    })
+    const chat = await db.getChat(env.DB, task.chat_id, chatDefaults(env))
     const next = await tasks.completeTask(env, task, chat, nowIso)
     return json({ ok: true, next })
   }

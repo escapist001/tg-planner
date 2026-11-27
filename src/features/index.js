@@ -104,9 +104,9 @@ async function handlePets(cb, env, nowIso, ctx, action, rest) {
       await tg.answerCallback(env, cb.id, 'Дело не найдено')
       return true
     }
-    const { next } = await pets.claimDuty(env, task, parsed.who, nowIso)
+    const { next, assignee } = await pets.claimDuty(env, task, parsed.who, nowIso)
     await tg.editMessageText(env, chatId, cb.message.message_id,
-      pets.dutyClaimedText(task, parsed.who, next, { tz: chat.tz, nowIso }),
+      pets.dutyClaimedText(task, assignee, next, { tz: chat.tz, nowIso }),
       { reply_markup: { inline_keyboard: [] } })
     await tg.answerCallback(env, cb.id, 'Записал')
     return true
@@ -356,4 +356,4 @@ export function looksLikeDump(text) {
   return separators >= 3 && t.length > 60
 }
 
-export { wedding, zombie, content, teamwork, rituals, pets }
+export { wedding, teamwork, rituals, pets }

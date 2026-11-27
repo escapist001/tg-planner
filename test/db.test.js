@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { fakeD1 } from './helpers/fake-d1.js'
 import {
   createTask, tasksBetween, duePre, dueNow, markNotified,
-  updateTask, isDuplicateUpdate,
+  updateTask,
 } from '../src/db.js'
 
 describe('db', () => {
@@ -51,13 +51,5 @@ describe('db', () => {
     await expect(updateTask(db, 1, { chat_id: 999 })).rejects.toThrow()
   })
 
-  it('isDuplicateUpdate: первый раз false', async () => {
-    const db = fakeD1([{ results: [] }, {}])
-    expect(await isDuplicateUpdate(db, 123, '2026-08-05T09:00:00Z')).toBe(false)
-  })
 
-  it('isDuplicateUpdate: повтор true', async () => {
-    const db = fakeD1([{ results: [{ update_id: 123 }] }])
-    expect(await isDuplicateUpdate(db, 123, '2026-08-05T09:00:00Z')).toBe(true)
-  })
 })
