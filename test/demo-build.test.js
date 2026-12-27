@@ -15,7 +15,7 @@ it('Pages публикует только демо и неизменённое �
     .sort()
   expect(files).toEqual([
     'app.js', 'assets/onest-OFL.txt', 'assets/onest.woff2', 'assets/paper-plane.webp',
-    'core/parse/ru-dates.js', 'core/repeat.js', 'core/time.js', 'index.html', 'style.css',
+    'calendar.js', 'core/parse/ru-dates.js', 'core/repeat.js', 'core/time.js', 'index.html', 'style.css',
   ])
   for (const module of ['parse/ru-dates.js', 'repeat.js', 'time.js']) {
     expect(readFileSync(resolve(output, 'core', module))).toEqual(readFileSync(resolve(root, 'src', module)))

@@ -1,5 +1,6 @@
 import { parseRu } from './core/parse/ru-dates.js'
 import { nextOccurrence } from './core/repeat.js'
+import { buildCalendar } from './calendar.js'
 
 const now = '2026-11-27T08:00:00.000Z'
 const zone = 'Europe/Moscow'
@@ -26,6 +27,10 @@ const raw = document.querySelector('#raw')
 const announcement = document.querySelector('#announcement')
 const buttons = [...document.querySelectorAll('[data-example]')]
 let announcementTimer
+const calendarAction = document.querySelector('#calendar-action')
+const calendarButton = document.querySelector('#calendar-download')
+const calendarStatus = document.querySelector('#calendar-status')
+let calendarDates = []
 
 function element(tag, text, className) {
   const node = document.createElement(tag)
@@ -56,6 +61,7 @@ function renderSchedule(parsed) {
     return
   }
   result.append(firstDate(parsed.dueAt))
+  calendarDates.push(parsed.dueAt)
   let next = nextOccurrence(parsed.dueAt, parsed.repeatRule, zone)
   if (!next) {
     result.append(element('p', 'Разовая задача', 'repeats-label'))
@@ -64,6 +70,7 @@ function renderSchedule(parsed) {
   const dates = element('ul', '', 'dates')
   result.append(element('p', 'Следующие повторы', 'repeats-label'), dates)
   for (let i = 0; i < 2 && next; i++) {
+    calendarDates.push(next)
     const date = new Date(next)
     const row = element('li')
     const dateNode = element('time', dayMonth.format(date) + (year.format(date) !== year.format(new Date(parsed.dueAt)) ? ' ' + year.format(date) : '') + ' · ' + clock.format(date))
@@ -81,6 +88,8 @@ function update(announce = true) {
   result.replaceChildren()
   raw.textContent = ''
   details.hidden = true
+  calendarDates = []
+  calendarStatus.textContent = ''
   let spoken
   try {
     const parsed = parseRu(text, now, zone)
@@ -98,10 +107,12 @@ function update(announce = true) {
     }
   } catch (error) {
     if (!(error instanceof RangeError)) throw error
+    calendarDates = []
     task.textContent = 'Не удалось разобрать дату'
     result.replaceChildren(element('p', 'Попробуй указать день и время иначе.', 'empty'))
     spoken = task.textContent
   }
+  calendarAction.hidden = !calendarDates.length
   // Визуальный результат меняется сразу. Читалка озвучивает его после паузы в наборе.
   clearTimeout(announcementTimer)
   if (announce) announcementTimer = setTimeout(() => { announcement.textContent = spoken }, 420)
@@ -114,3 +125,21 @@ for (const button of buttons) {
   })
 }
 update(false)
+
+calendarButton.addEventListener('click', () => {
+  if (!calendarDates.length) return
+  try {
+    const content = buildCalendar({ title: task.textContent, dates: calendarDates, generatedAt: new Date().toISOString() })
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'planner-schedule.ics'
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    calendarStatus.textContent = 'Файл календаря подготовлен.'
+  } catch {
+    calendarStatus.textContent = 'Не удалось создать файл. Проверь дату и попробуй ещё раз.'
+  }
+})

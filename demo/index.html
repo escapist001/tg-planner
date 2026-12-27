@@ -45,6 +45,11 @@
         <p class="output-label">Расписание</p>
         <h2 id="task" tabindex="-1">Проверить сборку</h2>
         <div id="result"></div>
+        <div id="calendar-action" class="calendar-action" hidden>
+          <button type="button" id="calendar-download">В календарь (.ics)</button>
+          <p>В файл войдут только показанные даты. Их отсчёт остаётся демонстрационным.</p>
+          <p id="calendar-status" role="status" aria-live="polite"></p>
+        </div>
         <details id="details" hidden>
           <summary>Данные парсера</summary>
           <pre id="raw"></pre>

@@ -69,6 +69,9 @@ textarea::placeholder { color: var(--muted); }
 .dates li { display: flex; justify-content: space-between; gap: .8rem; padding: .47rem 0; border-top: 1px solid #c8bcaa; font-size: .95rem; }
 .dates time { font-variant-numeric: tabular-nums; }
 .empty { margin: 1.3rem 0; }
+.calendar-action { margin:1.2rem 0; }
+.calendar-action button { border:1px solid var(--accent); background:var(--accent); color:var(--paper); border-radius:.6rem; padding:.7rem 1rem; cursor:pointer; }
+.calendar-action p { color:var(--muted); font-size:.83rem; margin-top:.5rem; }
 details { border-top: 1px solid #c8bcaa; margin-top: .55rem; }
 summary { cursor: pointer; padding-block: .75rem; width: fit-content; font-size: .88rem; }
 pre { overflow-wrap: anywhere; white-space: pre-wrap; font: .82rem/1.6 ui-monospace, monospace; padding-bottom: .7rem; }
