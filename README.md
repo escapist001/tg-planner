@@ -5,7 +5,7 @@
 <a href="https://escapist001.github.io/tg-planner/">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/preview/cover.jpg">
-    <img src="docs/preview/cover.webp" width="100%" alt="В планере появляются отметки о выполненных задачах, затем календарь перелистывается">
+    <img src="docs/preview/cover.webp" width="100%" alt="Перенос одной из двух задач с 10 на 11 утра устраняет совпадение перед выгрузкой в календарь">
   </picture>
 </a>
 
