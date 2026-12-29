@@ -39,12 +39,16 @@
           </div>
         </fieldset>
         <a class="to-result" href="#task">К расписанию <span aria-hidden="true">↓</span></a>
-        <p class="clock"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span>Отсчёт от <time datetime="2026-11-27T08:00:00Z">27 ноября 2026, 11:00</time> по&nbsp;Москве</span></p>
+        <p class="clock"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span>Время расчёта по Москве<br><time id="clock-now"></time></span><button type="button" id="clock-reset">Обновить</button></p>
       </section>
       <section class="schedule" aria-labelledby="task">
         <p class="output-label">Расписание</p>
         <h2 id="task" tabindex="-1">Проверить сборку</h2>
         <div id="result"></div>
+        <div id="calendar-action" class="calendar-action" hidden>
+          <button type="button" id="calendar-download">Выбрать даты для календаря</button>
+          <p id="calendar-status" role="status" aria-live="polite"></p>
+        </div>
         <details id="details" hidden>
           <summary>Данные парсера</summary>
           <pre id="raw"></pre>
@@ -54,5 +58,16 @@
     <p class="privacy">Фразы обрабатываются в этом браузере. Напоминания из демо не отправляются.</p>
     <p id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
   </main>
+  <dialog id="calendar-picker" aria-labelledby="calendar-title">
+    <div class="picker-head">
+      <h2 id="calendar-title">В календарь</h2>
+      <button type="button" id="calendar-close" aria-label="Закрыть">×</button>
+    </div>
+    <p id="calendar-task"></p>
+    <div id="calendar-choices" role="group" aria-label="Даты по Москве"></div>
+    <p class="picker-hint">Время московское. Календарь переведёт его в твой часовой пояс. В файле будут только отмеченные даты, без уведомлений.</p>
+    <p id="picker-message" role="alert"></p>
+    <button type="button" id="calendar-save">Скачать .ics</button>
+  </dialog>
 </body>
 </html>
