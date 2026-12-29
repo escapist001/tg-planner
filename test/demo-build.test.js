@@ -14,7 +14,7 @@ it('Pages публикует только демо и неизменённое �
     .map((entry) => resolve(entry.parentPath, entry.name).slice(output.length + 1).replaceAll('\\', '/'))
     .sort()
   expect(files).toEqual([
-    'app.js', 'assets/onest-OFL.txt', 'assets/onest.woff2', 'assets/paper-plane.webp',
+    'agenda.js', 'app.js', 'assets/onest-OFL.txt', 'assets/onest.woff2', 'assets/paper-plane.webp',
     'calendar.js', 'core/parse/ru-dates.js', 'core/repeat.js', 'core/time.js', 'index.html', 'style.css',
   ])
   for (const module of ['parse/ru-dates.js', 'repeat.js', 'time.js']) {

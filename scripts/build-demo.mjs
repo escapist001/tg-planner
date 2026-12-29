@@ -11,6 +11,7 @@ const files = [
   ['demo/index.html', 'index.html'],
   ['demo/style.css', 'style.css'],
   ['demo/app.js', 'app.js'],
+  ['demo/agenda.js', 'agenda.js'],
   ['demo/calendar.js', 'calendar.js'],
   ['demo/assets/paper-plane.webp', 'assets/paper-plane.webp'],
   ['demo/assets/onest.woff2', 'assets/onest.woff2'],

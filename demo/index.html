@@ -22,13 +22,18 @@
   <main class="wrap">
     <header class="intro">
       <div><h1>Когда напомнить?</h1>
-      <p>Напиши задачу своими словами. Планер найдёт срок и&nbsp;покажет, когда она повторится.</p></div>
+      <p id="description">Напиши задачу своими словами. Планер найдёт срок и&nbsp;покажет, когда она повторится.</p></div>
       <img src="./assets/paper-plane.webp" width="160" height="160" alt="">
     </header>
     <noscript>Для разбора фразы включи JavaScript. Офлайн-пример также доступен в репозитории.</noscript>
     <div class="workspace">
-      <section class="editor" aria-labelledby="input-title">
-        <h2 id="input-title"><label for="phrase">Твоя фраза</label></h2>
+      <section class="editor" aria-label="Задачи">
+        <div class="task-mode" role="group" aria-label="Что запланировать">
+          <button type="button" id="single-mode" aria-pressed="true">Одна задача</button>
+          <button type="button" id="list-mode" aria-pressed="false">Список задач</button>
+        </div>
+        <div id="one-editor">
+        <h2 class="sr-only" id="input-title"><label for="phrase">Твоя фраза</label></h2>
         <textarea id="phrase" rows="3" maxlength="320" autocomplete="off" spellcheck="false" placeholder="Например, завтра в 12 отправить отчёт">каждый вторник в 10 проверить сборку</textarea>
         <fieldset class="examples"><legend>Попробуй пример</legend>
           <div class="example-options">
@@ -38,6 +43,22 @@
             <button type="button" data-example="undated" aria-pressed="false">Без срока</button>
           </div>
         </fieldset>
+        </div>
+        <div id="list-editor" hidden>
+          <label for="lines" class="sr-only">Список задач, по одной в строке</label>
+          <textarea id="lines" rows="5" autocomplete="off" spellcheck="false" placeholder="Например, завтра в 11 проверить макет"></textarea>
+          <div class="list-tools">
+            <label for="occurrences">Дат в серии
+              <select id="occurrences">
+                <option>1</option>
+                <option>2</option>
+                <option selected>3</option>
+              </select>
+            </label>
+            <button type="button" id="list-clear">Очистить</button>
+          </div>
+          <p class="list-hint">Чтобы изменить задачу, нажми на карандаш в расписании.</p>
+        </div>
         <a class="to-result" href="#task">К расписанию <span aria-hidden="true">↓</span></a>
         <p class="clock"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span>Время расчёта по Москве<br><time id="clock-now"></time></span><button type="button" id="clock-reset">Обновить</button></p>
       </section>
@@ -54,6 +75,15 @@
           <pre id="raw"></pre>
         </details>
       </section>
+      <section id="agenda" class="schedule" aria-labelledby="agenda-title" hidden>
+        <div class="agenda-head">
+          <div><h2 id="agenda-title" tabindex="-1">Расписание</h2><p id="agenda-count"></p></div>
+          <button id="agenda-save" type="button">Скачать .ics</button>
+        </div>
+        <p id="agenda-status" role="status"></p>
+        <div id="agenda-issues"></div>
+        <div id="agenda-days"></div>
+      </section>
     </div>
     <p class="privacy">Фразы обрабатываются в этом браузере. Напоминания из демо не отправляются.</p>
     <p id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -68,6 +98,21 @@
     <p class="picker-hint">Время московское. Календарь переведёт его в твой часовой пояс. В файле будут только отмеченные даты, без уведомлений.</p>
     <p id="picker-message" role="alert"></p>
     <button type="button" id="calendar-save">Скачать .ics</button>
+  </dialog>
+  <dialog id="line-editor" aria-labelledby="edit-title">
+    <form method="dialog">
+      <div class="picker-head">
+        <h2 id="edit-title">Изменить задачу</h2>
+        <button type="button" id="edit-close" aria-label="Закрыть">×</button>
+      </div>
+      <label for="edit-line" class="sr-only">Текст задачи</label>
+      <textarea id="edit-line" rows="2" autocomplete="off" spellcheck="false"></textarea>
+      <p id="edit-preview" role="status"></p>
+      <div class="edit-actions">
+        <button type="button" id="edit-remove">Удалить</button>
+        <button type="submit" id="edit-save">Сохранить</button>
+      </div>
+    </form>
   </dialog>
 </body>
 </html>
